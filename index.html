@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SABP — Centre de Formation Brigade V.I.R</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        sabp: {
+                            bg: '#080c14',
+                            card: '#0f172a',
+                            border: '#1e293b',
+                            gold: '#f59e0b',
+                            goldLight: '#fde047',
+                            virGreen: '#10b981',
+                            cyan: '#06b6d4',
+                            red: '#ef4444'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #080c14;
+            color: #f8fafc;
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.08) 0%, transparent 60%),
+                radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.05) 0%, transparent 50%);
+            background-attachment: fixed;
+        }
+        
+        .clickable, button, [data-tab], [data-modal-title], [data-modal-close], input[type="checkbox"], select {
+            cursor: pointer !important;
+            pointer-events: auto !important;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #f59e0b; }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-modal { animation: modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    </style>
+</head>
+<body class="min-h-screen font-sans flex flex-col justify-between custom-scrollbar selection:bg-amber-500 selection:text-black">
+
+    <!-- FENÊTRE MODAL TACTIQUE UNIQUE ET DÉLÉGUÉE -->
+    <div id="modal-overlay" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div class="bg-sabp-card border-2 border-amber-500/50 rounded-2xl w-full max-w-xl p-6 shadow-2xl relative animate-modal">
+            <!-- Modal Header -->
+            <div class="flex items-start justify-between pb-4 border-b border-slate-800">
+                <div class="flex items-center gap-3">
+                    <div id="modal-icon-bg" class="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 text-xl font-bold shrink-0">
+                        <i id="modal-icon" class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <div>
+                        <span id="modal-badge" class="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30">DIRECTIVE V.I.R</span>
+                        <h3 id="modal-title" class="text-xl font-black text-white mt-0.5">Titre du Modal</h3>
+                    </div>
+                </div>
+                <button data-modal-close class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="py-5 space-y-4 text-sm text-slate-300 leading-relaxed" id="modal-body">
+                <!-- Contenu dynamique du modal -->
+            </div>
+
+            <!-- Modal RP Dialogue -->
+            <div id="modal-rp-box" class="hidden p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1 font-mono text-xs text-amber-300">
+                <div class="text-[10px] uppercase font-bold text-slate-500 font-sans">Exemple de Communication Radio (10.09)</div>
+                <p id="modal-rp-text">"VIR 112 - Transmission..."</p>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="pt-4 border-t border-slate-800 flex justify-end">
+                <button data-modal-close class="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs uppercase rounded-xl transition-all shadow-lg shadow-amber-500/20">
+                    Fermer la Fenêtre
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATIONS CONTAINER -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+    <!-- CONTENEUR PRINCIPAL -->
+    <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- HEADER PRINCIPAL -->
+        <header class="bg-sabp-card/90 border border-slate-800 rounded-2xl p-5 sm:p-6 mb-6 shadow-2xl backdrop-blur-md relative overflow-hidden">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
+                <!-- Identité Visuelle avec Logo -->
+                <div class="flex items-center gap-5 text-center md:text-left">
+                    <div class="shrink-0 relative">
+                        <img src="logo-sabp.png" alt="Logo SABP" 
+                            class="w-20 h-20 sm:w-24 sm:h-24 object-contain filter drop-shadow-xl hover:scale-105 transition-transform clickable"
+                            data-modal-title="San Andreas Border Patrol — SABP"
+                            data-modal-badge="AGENCE FÉDÉRALE"
+                            data-modal-icon="fa-shield-halved"
+                            data-modal-body="<p>Le <strong class='text-white'>San Andreas Border Patrol (SABP)</strong> est l'agence fédérale chargée du contrôle des frontières et des grands axes routiers de l'État.</p><p class='text-xs mt-2'>Unité basée au <strong class='text-amber-400'>Poste SABP West</strong>.</p>"
+                            onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'100\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'50\' r=\'45\' fill=\'%230f172a\' stroke=\'%23f59e0b\' stroke-width=\'4\'/><text x=\'50\' y=\'55\' text-anchor=\'middle\' fill=\'%23f59e0b\' font-family=\'sans-serif\' font-weight=\'bold\' font-size=\'14\'>SABP</text></svg>';">
+                    </div>
+
+                    <div>
+                        <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-1.5">
+                            <span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[11px] font-bold px-3 py-0.5 rounded-full uppercase tracking-widest flex items-center gap-1.5">
+                                <i class="fa-solid fa-building-shield"></i> POSTE SABP WEST
+                            </span>
+                            <span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold px-3 py-0.5 rounded-full uppercase tracking-widest flex items-center gap-1.5">
+                                <i class="fa-solid fa-bolt"></i> CINQUEMILLE (350 KM/H)
+                            </span>
+                            <span class="bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 text-[11px] font-bold px-3 py-0.5 rounded-full uppercase tracking-widest flex items-center gap-1.5">
+                                <i class="fa-solid fa-users"></i> 4 PLACES HABITACLE
+                            </span>
+                        </div>
+                        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white uppercase">
+                            San Andreas Border Patrol <span class="text-amber-500">— BRIGADE V.I.R</span>
+                        </h1>
+                        <p class="text-xs sm:text-sm text-slate-400 mt-1 font-medium">
+                            Plateforme Officielle de Formation, Directives V.I.R & Générateur de Rapports
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Badges d'information interactifs -->
+                <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto shrink-0">
+                    <button 
+                        data-modal-title="Qu'est-ce qu'un SOP ?" 
+                        data-modal-badge="GLOSSAIRE RP" 
+                        data-modal-icon="fa-book-open"
+                        data-modal-body="<p><strong class='text-white'>SOP</strong> signifie <em class='text-amber-400'>Standard Operating Procedure</em> (Procédure Opérationnelle Standard).</p><p class='text-xs mt-2 leading-relaxed'>Au SABP, ce sont les règles obligatoires à respecter en service. Pour la V.I.R : <strong class='text-white'>Pas de Lincoln (patrouille solo), pas de P.I.T, pas d'off-road et 1 kit de réparation minimum laissé dans le coffre</strong> en fin de service.</p>"
+                        class="bg-slate-900 hover:bg-slate-800 border border-amber-500/40 rounded-xl px-4 py-2.5 text-center w-full sm:w-auto transition-all group">
+                        <div class="text-[10px] uppercase font-bold text-amber-500 tracking-wider group-hover:underline">C'est quoi les SOP ?</div>
+                        <div class="text-xs font-bold text-white flex items-center justify-center gap-1 mt-0.5">
+                            <i class="fa-solid fa-circle-question text-amber-400"></i> Directives V.I.R
+                        </div>
+                    </button>
+                    
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-center w-full sm:w-auto clickable" data-tab="tab-radio">
+                        <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Radio Commune</div>
+                        <div class="text-base font-mono font-black text-cyan-400">10.09 MHz</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- TABS DE NAVIGATION (6 ONGLETS) -->
+        <nav class="bg-sabp-card/90 border border-slate-800 rounded-2xl p-2 mb-6 backdrop-blur-md shadow-xl">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
+                <button data-tab="tab-sop" id="btn-tab-sop" class="tab-btn active px-3 py-3 rounded-xl text-xs font-bold transition-all duration-200 flex items-center justify-center gap-2 bg-amber-500 text-black shadow-lg">
+                    <i class="fa-solid fa-book-bookmark"></i> 🔰 SOP & Règles
+                </button>
+                <button data-tab="tab-questions" id="btn-tab-questions" class="tab-btn px-3 py-3 rounded-xl text-xs font-bold transition-all duration-200 flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-slate-800/60">
+                    <i class="fa-solid fa-circle-question text-amber-400"></i> ❓ Oral QCM
+                </button>
+                <button data-tab="tab-copilote" id="btn-tab-copilote" class="tab-btn px-3 py-3 rounded-xl text-xs font-bold transition-all duration-200 flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-slate-800/60">
+                    <i class="fa-solid fa-crosshair text-red-400"></i> 🎯 Co-Pilote (Off. 1+)
+                </button>
+                <button data-tab="tab-pilote" id="btn-tab-pilote" class="tab-btn px-3 py-3 rounded-xl text-xs font-bold transition-all duration-200 flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-slate-800/60">
+                    <i class="fa-solid fa-car-side text-emerald-400"></i> 🏎️ Pilote (Off. 3+)
+                </button>
+                <button data-tab="tab-radio" id="btn-tab-radio" class="tab-btn px-3 py-3 rounded-xl text-xs font-bold transition-all duration-200 flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-slate-800/60">
+                    <i class="fa-solid fa-walkie-talkie text-cyan-400"></i> 📻 Radio 10.09
+                </button>
+                <button data-tab="tab-report" id="btn-tab-report" class="tab-btn px-3 py-3 rounded-xl text-xs font-bold transition-all duration-200 flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-slate-800/60">
+                    <i class="fa-solid fa-file-export text-indigo-400"></i> 📋 Rapport Discord
+                </button>
+            </div>
+        </nav>
+
+        <!-- CONTENU DES ONGLETS -->
+        <main>
+            
+            <!-- ONGLET 1: SOP & RÈGLEMENTATION (LAYOUT EXACT DU REPOUT) -->
+            <section id="tab-sop" class="tab-content space-y-6">
+
+                <!-- 1. BANNIÈRE SUPÉRIEURE D'INFORMATION -->
+                <div class="bg-sabp-card/90 border border-amber-500/40 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl clickable"
+                     data-modal-title="Directives d'Engagement V.I.R & Spécifications"
+                     data-modal-badge="SOP OFFICIEL"
+                     data-modal-icon="fa-lightbulb"
+                     data-modal-body="<p>Retrouvez ici l'ensemble des consignes de sécurité, spécifications techniques du véhicule Cinquemille (350 km/h) et la répartition des tâches entre Pilote et Co-Pilote au sein du <strong class='text-amber-400'>SABP West</strong>.</p>">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-lg border border-amber-500/30 shrink-0">
+                            <i class="fa-solid fa-lightbulb"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-white">Directives d'Engagement V.I.R & Spécifications</h4>
+                            <p class="text-xs text-slate-400">Cliquez sur ce bandeau pour afficher le récapitulatif des règles et caractéristiques du véhicule.</p>
+                        </div>
+                    </div>
+                    <button class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs uppercase rounded-xl transition-all shadow-lg shadow-amber-500/20 shrink-0">
+                        Consulter les SOP
+                    </button>
+                </div>
+
+                <!-- 2. MAIN CONTENT SPLIT GRID (2 COLONNES) -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+                    <!-- COLONNE GAUCHE (5/12) : CARTE CINQUEMILLE -->
+                    <div class="lg:col-span-5 bg-sabp-card border border-slate-800 hover:border-amber-500/30 rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-4 relative group">
+                        
+                        <!-- Badges Top -->
+                        <div class="flex items-center justify-between relative z-10">
+                            <span class="bg-slate-950/90 text-amber-400 border border-amber-500/30 text-[10px] font-mono font-bold px-2.5 py-1 rounded-lg uppercase">
+                                CINQUEMILLE • 350 KM/H
+                            </span>
+                            <span class="bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-[10px] font-mono font-bold px-2.5 py-1 rounded-lg uppercase">
+                                4 PLACES
+                            </span>
+                        </div>
+
+                        <!-- Image / Preview Box -->
+                        <div class="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-800 min-h-[220px] flex items-center justify-center group-hover:border-amber-500/40 transition-colors clickable"
+                             data-modal-title="Fiche Technique — Cinquemille V.I.R"
+                             data-modal-badge="VMAX 350 KM/H"
+                             data-modal-icon="fa-car-side"
+                             data-modal-body="<p>La <strong class='text-white'>Cinquemille V.I.R</strong> est une berline 4 places haute performance réservée aux interceptions d'urgence (10-53 et 10-31).</p><ul class='text-xs space-y-1.5 mt-3 text-slate-300'><li class='flex items-center gap-2'><i class='fa-solid fa-gauge-high text-emerald-400'></i> Vitesse max : <strong class='text-white'>350 km/h</strong></li><li class='flex items-center gap-2'><i class='fa-solid fa-users text-cyan-400'></i> Habitacle : <strong class='text-white'>4 Places (Binôme + transport)</strong></li><li class='flex items-center gap-2'><i class='fa-solid fa-compact-disc text-amber-400'></i> Direction : <strong class='text-white'>Hyper-sensible à haute vitesse</strong></li><li class='flex items-center gap-2'><i class='fa-solid fa-toolbox text-amber-400'></i> Coffre : <strong class='text-white'>1 kit de réparation minimum obligatoire</strong></li></ul>">
+                            
+                            <img src="vir-cinquemille.png" alt="Cinquemille V.I.R" 
+                                 class="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300"
+                                 onerror="this.style.display='none'; document.getElementById('cinquemille-placeholder-text').classList.remove('hidden');">
+                            
+                            <div id="cinquemille-placeholder-text" class="hidden text-center p-6 space-y-1 relative z-10">
+                                <h3 class="text-xl font-black text-emerald-400 font-mono tracking-tight">CINQUEMILLE V.I.R</h3>
+                                <p class="text-xs text-slate-400">Berline 4 Places • 350 km/h</p>
+                            </div>
+
+                            <button class="absolute bottom-3 right-3 bg-amber-500 hover:bg-amber-400 text-black font-bold text-[11px] px-3 py-1.5 rounded-lg transition-all shadow-lg shadow-amber-500/20 flex items-center gap-1.5 z-10">
+                                <i class="fa-solid fa-id-card"></i> Fiche Technique
+                            </button>
+                        </div>
+
+                        <!-- Info Bottom -->
+                        <div class="pt-2 border-t border-slate-800/80">
+                            <div class="flex items-center justify-between mb-1">
+                                <h4 class="text-base font-black text-white">Berline Cinquemille</h4>
+                                <span class="text-xs font-mono font-bold text-emerald-400">Vmax 350 km/h</span>
+                            </div>
+                            <p class="text-xs text-slate-400 leading-relaxed">
+                                Véhicule 4 places d'interception à très haute vitesse. Direction réactive. Cliquez pour ouvrir la fiche technique.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- COLONNE DROITE (7/12) : DIRECTIVES OPÉRATIONNELLES (GRILLE 2x3) -->
+                    <div class="lg:col-span-7 bg-sabp-card border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between space-y-6">
+                        
+                        <!-- Header Section -->
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <div>
+                                <span class="text-[10px] font-bold text-amber-500 uppercase tracking-widest block">RÈGLES INCOMPRESSIBLES</span>
+                                <h3 class="text-xl font-black text-white">Directives Opérationnelles</h3>
+                            </div>
+                            <span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[10px] font-bold px-3 py-1 rounded-full uppercase flex items-center gap-1">
+                                <i class="fa-regular fa-hand-pointer"></i> Cliquer pour détails
+                            </span>
+                        </div>
+
+                        <!-- Grille 2x3 de Cartes Compactes -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+
+                            <!-- Card 1: Caracara vs VIR -->
+                            <div class="bg-slate-950 hover:bg-slate-900/90 border border-slate-800 hover:border-amber-500/50 rounded-xl p-3.5 transition-all hover:-translate-y-0.5 clickable group flex items-center gap-3"
+                                 data-modal-title="Caracara 4x4 vs V.I.R Cinquemille"
+                                 data-modal-badge="SOP AFFECTATION"
+                                 data-modal-icon="fa-truck-pickup"
+                                 data-modal-body="<p>Le <strong class='text-amber-400'>Caracara 4x4</strong> effectue les patrouilles de routine et la surveillance frontière.</p><p class='text-xs mt-2'>La <strong class='text-emerald-400'>Cinquemille V.I.R</strong> reste stationnée au poste West et ne sort que pour les <strong class='text-white'>10-53 (frontière forcée)</strong> et <strong class='text-white'>10-31 (courses poursuites)</strong>.</p>">
+                                <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center font-bold text-base shrink-0 border border-amber-500/20 group-hover:scale-105 transition-transform">
+                                    <i class="fa-solid fa-truck-pickup"></i>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="text-xs font-bold text-white group-hover:text-amber-400 transition-colors truncate">Caracara vs V.I.R</div>
+                                    <div class="text-[11px] text-slate-400 truncate">Pas de patrouille routine en VIR</div>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-slate-600 text-xs group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all"></i>
+                            </div>
+
+                            <!-- Card 2: Vehicule 4 Places -->
+                            <div class="bg-slate-950 hover:bg-slate-900/90 border border-slate-800 hover:border-amber-500/50 rounded-xl p-3.5 transition-all hover:-translate-y-0.5 clickable group flex items-center gap-3"
+                                 data-modal-title="Équipage & Capacité 4 Places"
+                                 data-modal-badge="SOP EFFECTIF"
+                                 data-modal-icon="fa-users"
+                                 data-modal-body="<p>L'équipage V.I.R est obligatoirement composé d'un <strong class='text-white'>Pilote et d'un Co-Pilote (Pas de Lincoln)</strong>.</p><p class='text-xs mt-2'>Bien que le binôme soit la norme, la Cinquemille dispose de <strong class='text-cyan-400'>4 places</strong> permettant d'embarquer jusqu'à 2 agents supplémentaires en cas d'extraction d'urgence ou de renfort exceptionnel.</p>">
+                                <div class="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center font-bold text-base shrink-0 border border-cyan-500/20 group-hover:scale-105 transition-transform">
+                                    <i class="fa-solid fa-users"></i>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="text-xs font-bold text-white group-hover:text-amber-400 transition-colors truncate">Véhicule 4 Places</div>
+                                    <div class="text-[11px] text-slate-400 truncate">Binôme de base (+2 si besoin)</div>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-slate-600 text-xs group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all"></i>
+                            </div>
+
+                            <!-- Card 3: Interdiction P.I.T -->
+                            <div class="bg-slate-950 hover:bg-slate-900/90 border border-slate-800 hover:border-amber-500/50 rounded-xl p-3.5 transition-all hover:-translate-y-0.5 clickable group flex items-center gap-3"
+                                 data-modal-title="Interdiction Absolue de P.I.T"
+                                 data-modal-badge="SOP SÉCURITÉ"
+                                 data-modal-icon="fa-ban"
+                                 data-modal-body="<p>En raison de la vitesse élevée (350 km/h) et de la structure de la Cinquemille, les <strong class='text-red-400'>manœuvres de P.I.T (poussée) sont strictement interdites</strong>.</p><p class='text-xs mt-2'>Toute tentative de tampon en V.I.R entraîne l'élimination immédiate de la qualification et une sanction disciplinaire.</p>">
+                                <div class="w-10 h-10 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center font-bold text-base shrink-0 border border-red-500/20 group-hover:scale-105 transition-transform">
+                                    <i class="fa-solid fa-ban"></i>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="text-xs font-bold text-white group-hover:text-amber-400 transition-colors truncate">Interdiction P.I.T</div>
+                                    <div class="text-[11px] text-slate-400 truncate">Aucun tampon à haute vitesse</div>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-slate-600 text-xs group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all"></i>
+                            </div>
+
+                            <!-- Card 4: Interdiction Off-Road -->
+                            <div class="bg-slate-950 hover:bg-slate-900/90 border border-slate-800 hover:border-amber-500/50 rounded-xl p-3.5 transition-all hover:-translate-y-0.5 clickable group flex items-center gap-3"
+                                 data-modal-title="Interdiction d'Off-Road (Tout-Terrain)"
+                                 data-modal-badge="SOP CONDUITE"
+                                 data-modal-icon="fa-mountain"
+                                 data-modal-body="<p>La Cinquemille est une berline de vitesse conçue exclusivement pour l'asphalte.</p><p class='text-xs mt-2'>Si le suspect quitte la route pour du <strong class='text-amber-400'>Off-Road (terre, montagne)</strong>, la V.I.R doit <strong class='text-white'>rester sur le bitume</strong>, conserver le visuel à distance et transmettre la position radio aux Caracara 4x4.</p>">
+                                <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center font-bold text-base shrink-0 border border-amber-500/20 group-hover:scale-105 transition-transform">
+                                    <i class="fa-solid fa-mountain"></i>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="text-xs font-bold text-white group-hover:text-amber-400 transition-colors truncate">Interdiction Off-Road</div>
+                                    <div class="text-[11px] text-slate-400 truncate">Suivi bitume uniquement</div>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-slate-600 text-xs group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all"></i>
+                            </div>
+
+                            <!-- Card 5: Cadence Radio 20-30s -->
+                            <div class="bg-slate-950 hover:bg-slate-900/90 border border-slate-800 hover:border-amber-500/50 rounded-xl p-3.5 transition-all hover:-translate-y-0.5 clickable group flex items-center gap-3"
+                                 data-modal-title="Cadence Radio 10.09 (20 à 30 secondes)"
+                                 data-modal-badge="SOP RADIO 10.09"
+                                 data-modal-icon="fa-walkie-talkie"
+                                 data-modal-rp="VIR 112 - Mon 10-20 : Great Ocean Highway Nord. Poursuite sous contrôle, prochain call dans 30s."
+                                 data-modal-body="<p>Afin d'éviter la saturation de la radio commune <strong class='text-cyan-400'>10.09 MHz</strong> lors d'une poursuite gérée seule par la V.I.R, un call de position (10-20) toutes les <strong class='text-amber-400'>20 à 30 secondes</strong> est requis.</p>">
+                                <div class="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center font-bold text-base shrink-0 border border-cyan-500/20 group-hover:scale-105 transition-transform">
+                                    <i class="fa-solid fa-walkie-talkie"></i>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="text-xs font-bold text-white group-hover:text-amber-400 transition-colors truncate">Cadence Radio 20-30s</div>
+                                    <div class="text-[11px] text-slate-400 truncate">Anti-saturation de la 10.09</div>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-slate-600 text-xs group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all"></i>
+                            </div>
+
+                            <!-- Card 6: Tir sur Pneumatiques -->
+                            <div class="bg-slate-950 hover:bg-slate-900/90 border border-slate-800 hover:border-amber-500/50 rounded-xl p-3.5 transition-all hover:-translate-y-0.5 clickable group flex items-center gap-3"
+                                 data-modal-title="Procédure de Tir sur Pneumatiques"
+                                 data-modal-badge="SOP ARMEMENT"
+                                 data-modal-icon="fa-crosshair"
+                                 data-modal-rp="VIR 112 - Demande d'autorisation de tir sur les pneumatiques suite à 3x 10-51 constatés."
+                                 data-modal-body="<p>Au bout de <strong class='text-amber-400'>3 refus d'obtempérer (10-51)</strong>, le Co-Pilote effectue la demande radio préalable avant d'effectuer un tir ciblé exclusivement sur les pneus du véhicule suspect.</p>">
+                                <div class="w-10 h-10 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center font-bold text-base shrink-0 border border-red-500/20 group-hover:scale-105 transition-transform">
+                                    <i class="fa-solid fa-crosshair"></i>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="text-xs font-bold text-white group-hover:text-amber-400 transition-colors truncate">Tir sur Pneumatiques</div>
+                                    <div class="text-[11px] text-slate-400 truncate">3× 10-51 + Demande Radio</div>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-slate-600 text-xs group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all"></i>
+                            </div>
+
+                        </div>
+
+                        <!-- Bottom Banner inside Right Card -->
+                        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-xs shrink-0">
+                                    <i class="fa-solid fa-id-card"></i>
+                                </div>
+                                <div class="text-xs text-slate-300">
+                                    <strong class="text-white">Conditions d'accès par Grade :</strong> Co-Pilote dès <strong class="text-amber-400">Officier 1</strong> • Pilote dès <strong class="text-emerald-400">Officier 3</strong>.
+                                </div>
+                            </div>
+                            <span class="text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded bg-slate-900 border border-slate-800 text-slate-400 shrink-0">
+                                Postes SABP West
+                            </span>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+
+            <!-- ONGLET 2: QUESTIONNAIRE ORAL RECRUTEMENT -->
+            <section id="tab-questions" class="tab-content hidden space-y-6">
+                <div class="bg-gradient-to-r from-slate-900 via-sabp-card to-amber-950/30 border border-amber-500/30 rounded-2xl p-6 shadow-xl">
+                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                        <div>
+                            <span class="bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-widest">
+                                ÉVALUATION THÉORIQUE FORMATEUR
+                            </span>
+                            <h3 class="text-xl font-black text-white mt-1">QUESTIONNAIRE ORAL DE RECRUTEMENT V.I.R</h3>
+                            <p class="text-xs text-slate-300 mt-1 max-w-2xl leading-relaxed">
+                                Questions à poser oralement à l'agent avant le départ en pratique. Dépliez les réponses pour vérifier la conformité des connaissances.
+                            </p>
+                        </div>
+                        <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl text-center shrink-0">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase">Seuil de Réussite</div>
+                            <div class="text-base font-bold text-amber-400">MIN. 4/5 BONS CONSEILS</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    
+                    <!-- Questions Co-Pilote (Officer 1+) -->
+                    <div class="bg-sabp-card border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-lg bg-red-500/20 text-red-400 flex items-center justify-center font-bold text-xs">
+                                    <i class="fa-solid fa-crosshair"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-white">Questions Co-Pilote</h4>
+                                    <p class="text-[10px] text-slate-400">Accessible dès le grade Officier 1</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] font-mono text-red-400 font-bold bg-red-500/10 px-2 py-0.5 rounded border border-red-500/20">5 Questions</span>
+                        </div>
+
+                        <div class="space-y-3">
+                            <!-- Q1 Co-Pilote -->
+                            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                                <div class="text-xs font-bold text-white flex items-start gap-2">
+                                    <span class="text-red-400 font-mono">Q1.</span>
+                                    <span>Quel est le format d'annonce radio obligatoire et la fréquence à utiliser lors d'une intervention V.I.R ?</span>
+                                </div>
+                                <button data-toggle-answer="ans-cop-1" class="text-[11px] font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 transition-colors">
+                                    <i class="fa-solid fa-eye text-xs"></i> <span>Afficher la réponse attendue</span>
+                                </button>
+                                <div id="ans-cop-1" class="hidden p-3 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-300 leading-relaxed font-mono">
+                                    <strong class="text-emerald-400">Réponse :</strong> Format <code class="text-amber-300">VIR [Matricule du plus haut gradé] + [Annonce / Code]</code> sur la radio commune <code class="text-cyan-400">10.09 MHz</code>.
+                                </div>
+                            </div>
+
+                            <!-- Q2 Co-Pilote -->
+                            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                                <div class="text-xs font-bold text-white flex items-start gap-2">
+                                    <span class="text-red-400 font-mono">Q2.</span>
+                                    <span>Quelle est la cadence des calls 10-20 lors d'une poursuite gérée seule par la V.I.R ?</span>
+                                </div>
+                                <button data-toggle-answer="ans-cop-2" class="text-[11px] font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 transition-colors">
+                                    <i class="fa-solid fa-eye text-xs"></i> <span>Afficher la réponse attendue</span>
+                                </button>
+                                <div id="ans-cop-2" class="hidden p-3 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-300 leading-relaxed font-mono">
+                                    <strong class="text-emerald-400">Réponse :</strong> Un call de position 10-20 toutes les <strong class="text-amber-300">20 à 30 secondes</strong> pour ne pas encombrer la 10.09 tout en maintenant la sécurité.
+                                </div>
+                            </div>
+
+                            <!-- Q3 Co-Pilote -->
+                            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                                <div class="text-xs font-bold text-white flex items-start gap-2">
+                                    <span class="text-red-400 font-mono">Q3.</span>
+                                    <span>Quelles sont les conditions obligatoires avant d'ouvrir le feu sur les pneus d'un suspect ?</span>
+                                </div>
+                                <button data-toggle-answer="ans-cop-3" class="text-[11px] font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 transition-colors">
+                                    <i class="fa-solid fa-eye text-xs"></i> <span>Afficher la réponse attendue</span>
+                                </button>
+                                <div id="ans-cop-3" class="hidden p-3 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-300 leading-relaxed font-mono">
+                                    <strong class="text-emerald-400">Réponse :</strong> Constater au moins <strong class="text-amber-300">3x 10-51</strong> (refus d'obtempérer/incidents) <strong class="text-white">ET</strong> formuler la demande d'autorisation radio sur la 10.09.
+                                </div>
+                            </div>
+
+                            <!-- Q4 Co-Pilote -->
+                            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                                <div class="text-xs font-bold text-white flex items-start gap-2">
+                                    <span class="text-red-400 font-mono">Q4.</span>
+                                    <span>La V.I.R a-t-elle l'autorisation d'effectuer des patrouilles de routine sur la frontière ?</span>
+                                </div>
+                                <button data-toggle-answer="ans-cop-4" class="text-[11px] font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 transition-colors">
+                                    <i class="fa-solid fa-eye text-xs"></i> <span>Afficher la réponse attendue</span>
+                                </button>
+                                <div id="ans-cop-4" class="hidden p-3 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-300 leading-relaxed font-mono">
+                                    <strong class="text-emerald-400">Réponse :</strong> Non, la surveillance frontière est réservée au Caracara 4x4. La V.I.R ne sort que sur 10-53 (frontière forcée) ou 10-31 (course poursuite).
+                                </div>
+                            </div>
+
+                            <!-- Q5 Co-Pilote -->
+                            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                                <div class="text-xs font-bold text-white flex items-start gap-2">
+                                    <span class="text-red-400 font-mono">Q5.</span>
+                                    <span>Quel est le nombre maximal de V.I.R engagées sur un 10-53 simple versus une poursuite très dangereuse ?</span>
+                                </div>
+                                <button data-toggle-answer="ans-cop-5" class="text-[11px] font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 transition-colors">
+                                    <i class="fa-solid fa-eye text-xs"></i> <span>Afficher la réponse attendue</span>
+                                </button>
+                                <div id="ans-cop-5" class="hidden p-3 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-300 leading-relaxed font-mono">
+                                    <strong class="text-emerald-400">Réponse :</strong> <strong class="text-amber-300">1 seule V.I.R</strong> sur un 10-53 simple ; <strong class="text-amber-300">2 V.I.R maximum</strong> si la situation est très dangereuse (+ 1 patrouille de renfort sur demande).
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Questions Pilote (Officer 3+) -->
+                    <div class="bg-sabp-card border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs">
+                                    <i class="fa-solid fa-car-side"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-white">Questions Pilote</h4>
+                                    <p class="text-[10px] text-slate-400">Accessible dès le grade Officier 3</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] font-mono text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">5 Questions</span>
+                        </div>
+
+                        <div class="space-y-3">
+                            <!-- Q1 Pilote -->
+                            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                                <div class="text-xs font-bold text-white flex items-start gap-2">
+                                    <span class="text-emerald-400 font-mono">Q1.</span>
+                                    <span>Quelle est la vitesse de pointe de la Cinquemille et quelle est sa spécificité au niveau de la direction ?</span>
+                                </div>
+                                <button data-toggle-answer="ans-pil-1" class="text-[11px] font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 transition-colors">
+                                    <i class="fa-solid fa-eye text-xs"></i> <span>Afficher la réponse attendue</span>
+                                </button>
+                                <div id="ans-pil-1" class="hidden p-3 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-300 leading-relaxed font-mono">
+                                    <strong class="text-emerald-400">Réponse :</strong> Vitesse max de <strong class="text-amber-300">350 km/h</strong>. Direction très sensible/réactive exigeant de ne pas donner de coups de volant brusques à haute vitesse.
+                                </div>
+                            </div>
+
+                            <!-- Q2 Pilote -->
+                            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                                <div class="text-xs font-bold text-white flex items-start gap-2">
+                                    <span class="text-emerald-400 font-mono">Q2.</span>
+                                    <span>Avez-vous l'autorisation d'effectuer un P.I.T (poussée) avec la Cinquemille ? Pourquoi ?</span>
+                                </div>
+                                <button data-toggle-answer="ans-pil-2" class="text-[11px] font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 transition-colors">
+                                    <i class="fa-solid fa-eye text-xs"></i> <span>Afficher la réponse attendue</span>
+                                </button>
+                                <div id="ans-pil-2" class="hidden p-3 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-300 leading-relaxed font-mono">
+                                    <strong class="text-emerald-400">Réponse :</strong> Non, <strong class="text-red-400">Interdiction absolue de P.I.T</strong>. À 350 km/h, la Cinquemille risque la destruction ou de causer un sur-accident mortel.
+                                </div>
+                            </div>
+
+                            <!-- Q3 Pilote -->
+                            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                                <div class="text-xs font-bold text-white flex items-start gap-2">
+                                    <span class="text-emerald-400 font-mono">Q3.</span>
+                                    <span>Que devez-vous faire si le véhicule suspect quitte le bitume pour s'engager en Off-Road (terre/montagne) ?</span>
+                                </div>
+                                <button data-toggle-answer="ans-pil-3" class="text-[11px] font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 transition-colors">
+                                    <i class="fa-solid fa-eye text-xs"></i> <span>Afficher la réponse attendue</span>
+                                </button>
+                                <div id="ans-pil-3" class="hidden p-3 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-300 leading-relaxed font-mono">
+                                    <strong class="text-emerald-400">Réponse :</strong> Rester sur la route bitumée, conserver le visuel à distance et transmettre le 10-20 radio pour passer le relais aux unités Caracara 4x4.
+                                </div>
+                            </div>
+
+                            <!-- Q4 Pilote -->
+                            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                                <div class="text-xs font-bold text-white flex items-start gap-2">
+                                    <span class="text-emerald-400 font-mono">Q4.</span>
+                                    <span>Quelle est la règle obligatoire concernant l'inventaire du coffre avant de ranger la voiture au garage ?</span>
+                                </div>
+                                <button data-toggle-answer="ans-pil-4" class="text-[11px] font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 transition-colors">
+                                    <i class="fa-solid fa-eye text-xs"></i> <span>Afficher la réponse attendue</span>
+                                </button>
+                                <div id="ans-pil-4" class="hidden p-3 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-300 leading-relaxed font-mono">
+                                    <strong class="text-emerald-400">Réponse :</strong> Laisser obligatoirement <strong class="text-amber-300">au moins 1 kit de réparation</strong> dans le coffre pour la patrouille suivante.
+                                </div>
+                            </div>
+
+                            <!-- Q5 Pilote -->
+                            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                                <div class="text-xs font-bold text-white flex items-start gap-2">
+                                    <span class="text-emerald-400 font-mono">Q5.</span>
+                                    <span>Quelle est la tolérance maximale de pertes de visuel autorisées durant le test pratique Pilote de 6 minutes ?</span>
+                                </div>
+                                <button data-toggle-answer="ans-pil-5" class="text-[11px] font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 transition-colors">
+                                    <i class="fa-solid fa-eye text-xs"></i> <span>Afficher la réponse attendue</span>
+                                </button>
+                                <div id="ans-pil-5" class="hidden p-3 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-300 leading-relaxed font-mono">
+                                    <strong class="text-emerald-400">Réponse :</strong> Maximum <strong class="text-amber-300">2 pertes de visuel</strong> tolérées. La <strong class="text-red-400">3ème perte est immédiatement éliminatoire</strong>.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ONGLET 3: QUALIFICATION CO-PILOTE -->
+            <section id="tab-copilote" class="tab-content hidden space-y-6">
+                <div class="bg-gradient-to-r from-slate-900 via-sabp-card to-red-950/40 border border-red-500/30 rounded-2xl p-6 shadow-xl">
+                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                        <div>
+                            <span class="bg-red-500/20 text-red-400 border border-red-500/30 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-widest">
+                                Grade Officier 1 Minimum
+                            </span>
+                            <h3 class="text-xl font-black text-white mt-1">QUALIFICATION CO-PILOTE V.I.R</h3>
+                            <p class="text-xs text-slate-300 mt-1 max-w-2xl leading-relaxed">
+                                Le Co-Pilote assure la radio 10.09 et la neutralisation des pneus. Format radio obligatoire : <code class="text-amber-300 font-mono">VIR [Matricule du plus haut gradé]</code>.
+                            </p>
+                        </div>
+                        <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl text-center shrink-0">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase">Épreuve Pratique</div>
+                            <div class="text-base font-bold text-amber-400">5 MIN CHRONO / MIN. 1 PNEU</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Widget Timer 5 min -->
+                    <div class="bg-sabp-card border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col items-center justify-center text-center">
+                        <div class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Chronomètre Épreuve (5 Min)</div>
+                        <div id="copilote-timer-display" class="font-mono text-6xl font-black text-amber-400 tracking-wider my-4">
+                            05:00
+                        </div>
+                        <div class="flex items-center gap-2 w-full">
+                            <button onclick="startCopiloteTimer()" id="btn-start-copilote" class="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs shadow-lg transition-all">
+                                <i class="fa-solid fa-play mr-1"></i> DÉMARRER
+                            </button>
+                            <button onclick="pauseCopiloteTimer()" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 transition-all">
+                                <i class="fa-solid fa-pause mr-1"></i> PAUSE
+                            </button>
+                            <button onclick="resetCopiloteTimer()" class="p-3 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 text-xs transition-all">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Pneus & Checklist -->
+                    <div class="lg:col-span-2 bg-sabp-card border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+                        <!-- Compteur Pneus -->
+                        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 flex items-center justify-between gap-4">
+                            <div>
+                                <div class="text-sm font-bold text-white">Compteur de Pneumatiques Crevés</div>
+                                <div class="text-xs text-slate-400">Crever au moins 1 pneu dans le délai imparti de 5 minutes.</div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <button onclick="adjustTires(-1)" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-lg flex items-center justify-center border border-slate-700">
+                                    -
+                                </button>
+                                <span id="tires-count" class="font-mono text-2xl font-black text-amber-400 w-8 text-center">0</span>
+                                <button onclick="adjustTires(1)" class="w-10 h-10 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-lg flex items-center justify-center shadow-lg shadow-amber-500/20">
+                                    +
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Checklist -->
+                        <div class="space-y-3">
+                            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Checklist Évaluation Co-Pilote</div>
+                            
+                            <label class="flex items-center justify-between p-3 bg-slate-950/60 rounded-xl border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+                                <span class="text-xs text-slate-200 font-medium">1. Annonce 10-31 au format <code class="text-amber-300 font-mono">VIR [Matricule]</code></span>
+                                <input type="checkbox" id="chk-copilote-1" onchange="evaluateCopilote()" class="w-4 h-4 rounded accent-amber-500 cursor-pointer">
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 bg-slate-950/60 rounded-xl border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+                                <span class="text-xs text-slate-200 font-medium">2. Cadence 10-20 respectée (1 call toutes les 20 à 30 secondes)</span>
+                                <input type="checkbox" id="chk-copilote-2" onchange="evaluateCopilote()" class="w-4 h-4 rounded accent-amber-500 cursor-pointer">
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 bg-slate-950/60 rounded-xl border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+                                <span class="text-xs text-slate-200 font-medium">3. Décompte rigoureux des 3x 10-51 (Refus d'obtempérer)</span>
+                                <input type="checkbox" id="chk-copilote-3" onchange="evaluateCopilote()" class="w-4 h-4 rounded accent-amber-500 cursor-pointer">
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 bg-slate-950/60 rounded-xl border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+                                <span class="text-xs text-slate-200 font-medium">4. Demande d'autorisation de tir transmise à la radio avant de faire feu</span>
+                                <input type="checkbox" id="chk-copilote-4" onchange="evaluateCopilote()" class="w-4 h-4 rounded accent-amber-500 cursor-pointer">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Result Card -->
+                <div id="copilote-result-banner" class="bg-sabp-card border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+                    <div class="flex items-center gap-3">
+                        <div id="copilote-status-icon" class="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center font-bold text-lg">
+                            <i class="fa-solid fa-hourglass-start"></i>
+                        </div>
+                        <div>
+                            <div class="text-sm font-bold text-white" id="copilote-status-title">Évaluation En Cours</div>
+                            <div class="text-xs text-slate-400" id="copilote-status-desc">Cochez les 4 critères & crevez au moins 1 pneu dans le temps imparti.</div>
+                        </div>
+                    </div>
+                    <div id="copilote-status-badge" class="px-3 py-1 bg-slate-800 text-slate-300 text-xs font-bold rounded-lg uppercase">
+                        EN ATTENTE
+                    </div>
+                </div>
+            </section>
+
+            <!-- ONGLET 4: QUALIFICATION PILOTE -->
+            <section id="tab-pilote" class="tab-content hidden space-y-6">
+                <div class="bg-gradient-to-r from-slate-900 via-sabp-card to-emerald-950/40 border border-emerald-500/30 rounded-2xl p-6 shadow-xl">
+                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                        <div>
+                            <span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-widest">
+                                Grade Officier 3 Minimum
+                            </span>
+                            <h3 class="text-xl font-black text-white mt-1">QUALIFICATION PILOTE CINQUEMILLE (350 KM/H)</h3>
+                            <p class="text-xs text-slate-300 mt-1 max-w-2xl leading-relaxed">
+                                Le Pilote maîtrise la direction réactive à 350 km/h et respecte les règles No-PIT et No-Offroad.
+                            </p>
+                        </div>
+                        <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl text-center shrink-0">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase">Tolérance Visuel</div>
+                            <div class="text-base font-bold text-red-400">MAX 2 PERTES (3e ÉLIMINATOIRE)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alert Eliminatory -->
+                <div id="pilote-eliminatory-alert" class="hidden bg-red-950/90 border-2 border-red-500 rounded-2xl p-5 text-red-200 animate-pulse">
+                    <div class="flex items-center gap-4">
+                        <div class="p-3 bg-red-500 text-black font-black rounded-xl text-2xl shrink-0">
+                            <i class="fa-solid fa-ban"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-black uppercase text-white">ÉLIMINATION IMMÉDIATE DU TEST PILOTE</h4>
+                            <p class="text-xs text-red-200 mt-0.5" id="pilote-eliminatory-reason">
+                                3ème perte de visuel atteinte ou faute éliminatoire commise.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Widget Timer 6 min -->
+                    <div class="bg-sabp-card border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col items-center justify-center text-center">
+                        <div class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Chronomètre Suivi (6 Min)</div>
+                        <div id="pilote-timer-display" class="font-mono text-6xl font-black text-emerald-400 tracking-wider my-4">
+                            06:00
+                        </div>
+                        <div class="flex items-center gap-2 w-full">
+                            <button onclick="startPiloteTimer()" id="btn-start-pilote" class="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs shadow-lg transition-all">
+                                <i class="fa-solid fa-play mr-1"></i> DÉMARRER
+                            </button>
+                            <button onclick="pausePiloteTimer()" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 transition-all">
+                                <i class="fa-solid fa-pause mr-1"></i> PAUSE
+                            </button>
+                            <button onclick="resetPiloteTimer()" class="p-3 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 text-xs transition-all">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Losses & Penalties -->
+                    <div class="lg:col-span-2 bg-sabp-card border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+                        <!-- Compteur Visuel -->
+                        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 flex items-center justify-between gap-4">
+                            <div>
+                                <div class="text-sm font-bold text-white">Compteur Périmétrique — Visuel Perdu</div>
+                                <div class="text-xs text-slate-400">1 à 2 pertes tolérées / 3ème perte = Élimination immédiate.</div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <button onclick="adjustLosses(-1)" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-lg flex items-center justify-center border border-slate-700">
+                                    -
+                                </button>
+                                <span id="visual-losses-count" class="font-mono text-2xl font-black text-emerald-400 w-8 text-center">0</span>
+                                <button onclick="adjustLosses(1)" class="w-10 h-10 rounded-xl bg-red-500 hover:bg-red-400 text-white font-bold text-lg flex items-center justify-center shadow-lg shadow-red-500/20">
+                                    +
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Checkboxes Fautes -->
+                        <div class="space-y-3">
+                            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Fautes Sanctionnées</div>
+
+                            <label class="flex items-center justify-between p-3 bg-slate-950/60 rounded-xl border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+                                <span class="text-xs text-slate-200 font-medium">Tête-à-queue ou mauvais dosage de la direction</span>
+                                <input type="checkbox" id="pen-pilote-1" onchange="evaluatePilote()" class="w-4 h-4 rounded accent-amber-500 cursor-pointer">
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 bg-red-950/30 rounded-xl border border-red-500/30 cursor-pointer hover:border-red-500/50 transition-colors">
+                                <span class="text-xs text-red-300 font-bold">Tentative de P.I.T (Poussée) — <span class="text-red-400 underline">ÉLIMINATOIRE</span></span>
+                                <input type="checkbox" id="pen-pilote-2" onchange="evaluatePilote()" class="w-4 h-4 rounded accent-red-500 cursor-pointer">
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 bg-red-950/30 rounded-xl border border-red-500/30 cursor-pointer hover:border-red-500/50 transition-colors">
+                                <span class="text-xs text-red-300 font-bold">Sortie de voie en Off-Road (Chemin de terre) — <span class="text-red-400 underline">ÉLIMINATOIRE</span></span>
+                                <input type="checkbox" id="pen-pilote-3" onchange="evaluatePilote()" class="w-4 h-4 rounded accent-red-500 cursor-pointer">
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 bg-red-950/30 rounded-xl border border-red-500/30 cursor-pointer hover:border-red-500/50 transition-colors">
+                                <span class="text-xs text-red-300 font-bold">Destruction / Panne lourde de la voiture (10-98) — <span class="text-red-400 underline">ÉLIMINATOIRE</span></span>
+                                <input type="checkbox" id="pen-pilote-4" onchange="evaluatePilote()" class="w-4 h-4 rounded accent-red-500 cursor-pointer">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Result Card -->
+                <div id="pilote-result-banner" class="bg-sabp-card border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+                    <div class="flex items-center gap-3">
+                        <div id="pilote-status-icon" class="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center font-bold text-lg">
+                            <i class="fa-solid fa-hourglass-start"></i>
+                        </div>
+                        <div>
+                            <div class="text-sm font-bold text-white" id="pilote-status-title">Évaluation En Cours</div>
+                            <div class="text-xs text-slate-400" id="pilote-status-desc">Maintenez le suivi pendant 6 minutes avec moins de 3 pertes de visuel.</div>
+                        </div>
+                    </div>
+                    <div id="pilote-status-badge" class="px-3 py-1 bg-slate-800 text-slate-300 text-xs font-bold rounded-lg uppercase">
+                        EN ATTENTE
+                    </div>
+                </div>
+            </section>
+
+            <!-- ONGLET 5: RADIO & CODES 10.09 -->
+            <section id="tab-radio" class="tab-content hidden space-y-6">
+                <!-- Search & Filters -->
+                <div class="bg-sabp-card border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="relative w-full sm:w-96">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
+                            <input type="text" id="radio-search-input" onkeyup="renderRadioGrid()" placeholder="Rechercher un code (ex: 10-31, 10-53, poursuite...)" 
+                                class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 text-white text-sm rounded-xl pl-10 pr-4 py-2.5 outline-none transition-colors">
+                        </div>
+                        <div class="text-xs text-slate-400 font-mono flex items-center gap-2">
+                            <span>Codes Trouvés :</span>
+                            <span id="radio-codes-count" class="bg-amber-500/20 text-amber-400 font-bold px-2 py-0.5 rounded">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Category Pills -->
+                    <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-800" id="category-pills">
+                        <button onclick="filterCategory('ALL', this)" class="cat-pill text-xs font-bold px-3.5 py-1.5 rounded-lg border transition-all bg-amber-500 border-amber-500 text-black">
+                            TOUS
+                        </button>
+                        <button onclick="filterCategory('GENERAL', this)" class="cat-pill text-xs font-bold px-3.5 py-1.5 rounded-lg border transition-all bg-slate-950 border-slate-800 text-slate-400 hover:text-white">
+                            GÉNÉRAUX
+                        </button>
+                        <button onclick="filterCategory('STATUT', this)" class="cat-pill text-xs font-bold px-3.5 py-1.5 rounded-lg border transition-all bg-slate-950 border-slate-800 text-slate-400 hover:text-white">
+                            STATUTS
+                        </button>
+                        <button onclick="filterCategory('COURANT', this)" class="cat-pill text-xs font-bold px-3.5 py-1.5 rounded-lg border transition-all bg-slate-950 border-slate-800 text-slate-400 hover:text-white">
+                            COURANT
+                        </button>
+                        <button onclick="filterCategory('ACTION', this)" class="cat-pill text-xs font-bold px-3.5 py-1.5 rounded-lg border transition-all bg-slate-950 border-slate-800 text-slate-400 hover:text-white">
+                            SITUATIONS
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dynamic Grid -->
+                <div id="radio-codes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    <!-- Populated dynamically -->
+                </div>
+            </section>
+
+            <!-- ONGLET 6: RAPPORT DISCORD -->
+            <section id="tab-report" class="tab-content hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Form -->
+                    <div class="bg-sabp-card border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+                        <h3 class="text-lg font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
+                            <i class="fa-solid fa-pen-to-square text-amber-500"></i> Formulaire de Session V.I.R
+                        </h3>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Agent Évalué</label>
+                                <input type="text" id="rpt-agent-name" placeholder="Ex: L.Smith - 112" onkeyup="generateReportMarkdown()"
+                                    class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:border-amber-500 outline-none placeholder:text-slate-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Grade Actuel</label>
+                                <select id="rpt-agent-grade" onchange="generateReportMarkdown()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:border-amber-500 outline-none">
+                                    <option value="Patrouilleur">1. Patrouilleur</option>
+                                    <option value="Sous Officier">2. Sous Officier</option>
+                                    <option value="Officier 1" selected>3. Officier 1 (Accès Co-Pilote)</option>
+                                    <option value="Officier 2">4. Officier 2</option>
+                                    <option value="Officier 3">5. Officier 3 (Accès Pilote)</option>
+                                    <option value="Senior Officier">6. Senior Officier</option>
+                                    <option value="Sergent 1">7. Sergent 1</option>
+                                    <option value="Sergent 2">8. Sergent 2</option>
+                                    <option value="Sergent 3">9. Sergent 3</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Formateur Référent</label>
+                                <input type="text" id="rpt-instructor-name" placeholder="Ex: E.RosaNerra - 147" onkeyup="generateReportMarkdown()"
+                                    class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:border-amber-500 outline-none placeholder:text-slate-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Qualification Visée</label>
+                                <select id="rpt-module-type" onchange="generateReportMarkdown()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:border-amber-500 outline-none">
+                                    <option value="Co-Pilote Seul">Co-Pilote Seul</option>
+                                    <option value="Pilote Seul">Pilote Seul</option>
+                                    <option value="Formation Complète (Co-Pilote + Pilote)">Formation Complète (Co-Pilote + Pilote)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Décision Finale</label>
+                            <select id="rpt-final-decision" onchange="generateReportMarkdown()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:border-amber-500 outline-none">
+                                <option value="✅ QUALIFIÉ V.I.R COMPLET">✅ QUALIFIÉ V.I.R COMPLET</option>
+                                <option value="⚠️ QUALIFIÉ CO-PILOTE SEUL">⚠️ QUALIFIÉ CO-PILOTE SEUL</option>
+                                <option value="⚠️ QUALIFIÉ PILOTE SEUL">⚠️ QUALIFIÉ PILOTE SEUL</option>
+                                <option value="❌ AJOURNÉ (À REPASSER)">❌ AJOURNÉ (À REPASSER)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Observations / Remarques</label>
+                            <textarea id="rpt-comments" rows="3" onkeyup="generateReportMarkdown()" placeholder="Ex: Calls fluides sur la radio 10.09. Respect des consignes de sécurité et tir pneu réussi." 
+                                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:border-amber-500 outline-none resize-none placeholder:text-slate-600">Calls fluides sur la radio 10.09. Respect des consignes de sécurité et tir pneu réussi.</textarea>
+                        </div>
+                    </div>
+
+                    <!-- Output Discord -->
+                    <div class="bg-sabp-card border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between space-y-4">
+                        <div>
+                            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
+                                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                    <i class="fa-brands fa-discord text-indigo-400"></i> Aperçu Markdown Discord
+                                </h3>
+                                <span class="text-[10px] font-mono text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">DISCORD READY</span>
+                            </div>
+
+                            <pre id="discord-report-output" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs font-mono text-emerald-400 whitespace-pre-wrap leading-relaxed custom-scrollbar max-h-[380px] overflow-y-auto"></pre>
+                        </div>
+
+                        <button onclick="copyDiscordReport()" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/30 transition-all text-xs uppercase tracking-wider flex items-center justify-center gap-2">
+                            <i class="fa-regular fa-copy"></i> Copier le Rapport Discord
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="mt-12 pt-6 border-t border-slate-800/80 text-center sm:flex sm:items-center sm:justify-between text-xs text-slate-500">
+            <div>
+                <span class="font-bold text-amber-500">SAN ANDREAS BORDER PATROL</span> — Brigade V.I.R (Poste West)
+            </div>
+            <div class="mt-2 sm:mt-0 font-mono text-[11px]">
+                Radio Commune <span class="text-cyan-400">10.09 MHz</span> • Véhicule Cinquemille (350 km/h)
+            </div>
+        </footer>
+    </div>
+
+    <!-- JAVASCRIPT GLOBAL & DELEGATED EVENTS -->
+    <script>
+        // ----------------------------------------------------
+        // 1. DATABASE DES CODES RADIO
+        // ----------------------------------------------------
+        const RADIO_CODES_LIST = [
+            { code: "Code 0", title: "Sommeil / Crash / Alt+F4", cat: "GENERAL", desc: "Agent déconnecté du serveur.", scenario: "Dispatch de VIR 112 - Mon co-pilote vient de faire un Code 0, retour au poste." },
+            { code: "Code 1", title: "Retour sur zone / Normal", cat: "GENERAL", desc: "Situation calme et normale.", scenario: "VIR 112 - Code 1 sur le secteur Ouest, fin d'alerte." },
+            { code: "Code 2", title: "Situation sous contrôle", cat: "GENERAL", desc: "Incident maîtrisé par l'unité.", scenario: "VIR 112 - Situation sous contrôle concernant le refus d'obtempérer." },
+            { code: "Code 3", title: "Urgence Prioritaire", cat: "GENERAL", desc: "Déplacement sirènes & gyrophares.", scenario: "VIR 112 - Déplacement Code 3 sur la frontière Ouest pour 10-53!" },
+
+            { code: "10-1", title: "Prise de patrouille", cat: "STATUT", desc: "Départ en service V.I.R.", scenario: "VIR 112 - Prise de patrouille en Cinquemille, équipage de 2 agents sur 10.09." },
+            { code: "10-2", title: "Fin de patrouille", cat: "STATUT", desc: "Retour et fin de service.", scenario: "VIR 112 - Fin de patrouille, véhicule garé au poste West avec 1 kit coffre." },
+            { code: "10-4", title: "Message reçu", cat: "STATUT", desc: "Confirmation d'information.", scenario: "VIR 112 - 10-4 bien reçu, nous nous rapprochons." },
+            { code: "10-5", title: "Négatif", cat: "STATUT", desc: "Refus ou impossibilité.", scenario: "VIR 112 - 10-5, pas de visuel sur la trajectoire Sud." },
+
+            { code: "10-11", title: "Contrôle routier", cat: "COURANT", desc: "Contrôle d'un véhicule.", scenario: "VIR 112 - 10-11 en cours sur une berline grise à Harmony." },
+            { code: "10-19", title: "Retour au poste", cat: "COURANT", desc: "Déplacement vers le poste SABP.", scenario: "VIR 112 - 10-19 vers SABP West pour ravitaillement." },
+            { code: "10-20", title: "Annonce de position", cat: "COURANT", desc: "Localisation géographique.", scenario: "VIR 112 - Mon 10-20 : Senora Freeway au niveau du motel." },
+
+            { code: "10-31", title: "Course poursuite", cat: "ACTION", desc: "Poursuite véhicule engagée.", scenario: "VIR 112 - 10-31 engagé sur une sportive noire direction Nord!" },
+            { code: "10-51", title: "Refus d'obtempérer", cat: "ACTION", desc: "Incident ou fuite constatée.", scenario: "VIR 112 - Premier 10-51 constaté, le suspect accélère." },
+            { code: "10-53", title: "Frontière forcée", cat: "ACTION", desc: "Barrage défoncé par un individu.", scenario: "VIR 112 - 10-53 au poste frontière Ouest! Véhicule en fuite vers le Sud!" },
+            { code: "10-60", title: "Individu armé et dangereux", cat: "ACTION", desc: "Menace armée confirmée.", scenario: "VIR 112 - Attention 10-60! Le passager braque une arme!" },
+            { code: "10-98", title: "Véhicule HS", cat: "ACTION", desc: "Panne lourde du véhicule V.I.R.", scenario: "VIR 112 - 10-98 Cinquemille hors d'usage suite à un choc." },
+            { code: "10-99", title: "Agent en détresse", cat: "ACTION", desc: "Urgence vitale agent sous tirs.", scenario: "VIR 112 - 10-99 !! Agent au sol sous les tirs secteur Paleto !!" }
+        ];
+
+        let activeCategoryFilter = 'ALL';
+
+        let copiloteTimer = null;
+        let copiloteSecondsLeft = 300;
+        let copiloteTimerRunning = false;
+        let copiloteTiresPopped = 0;
+
+        let piloteTimer = null;
+        let piloteSecondsLeft = 360;
+        let piloteTimerRunning = false;
+        let piloteVisualLosses = 0;
+
+        // ----------------------------------------------------
+        // 2. GLOBAL DELEGATED CLICK LISTENER
+        // ----------------------------------------------------
+        document.addEventListener('click', function(e) {
+            // Toggle answer visibility in oral questions
+            const toggleBtn = e.target.closest('[data-toggle-answer]');
+            if (toggleBtn) {
+                const targetId = toggleBtn.getAttribute('data-toggle-answer');
+                const targetEl = document.getElementById(targetId);
+                if (targetEl) {
+                    targetEl.classList.toggle('hidden');
+                    const isHidden = targetEl.classList.contains('hidden');
+                    toggleBtn.querySelector('span').innerText = isHidden ? "Afficher la réponse attendue" : "Masquer la réponse";
+                }
+                return;
+            }
+
+            // 1. Tab Switching
+            const tabBtn = e.target.closest('[data-tab]');
+            if (tabBtn) {
+                const tabId = tabBtn.getAttribute('data-tab');
+                switchTab(tabId);
+                return;
+            }
+
+            // 2. Modal Close Trigger
+            if (e.target.closest('[data-modal-close]') || e.target.id === 'modal-overlay') {
+                closeModal();
+                return;
+            }
+
+            // 3. Modal Open Trigger
+            const modalTarget = e.target.closest('[data-modal-title]');
+            if (modalTarget) {
+                const title = modalTarget.getAttribute('data-modal-title');
+                const body = modalTarget.getAttribute('data-modal-body') || '';
+                const badge = modalTarget.getAttribute('data-modal-badge') || 'DIRECTIVE V.I.R';
+                const icon = modalTarget.getAttribute('data-modal-icon') || 'fa-shield-halved';
+                const rp = modalTarget.getAttribute('data-modal-rp');
+
+                openModal(title, body, badge, icon, rp);
+                return;
+            }
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        function openModal(title, body, badge, icon, rp) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-badge').innerText = badge;
+            document.getElementById('modal-icon').className = `fa-solid ${icon}`;
+            document.getElementById('modal-body').innerHTML = body;
+
+            const rpBox = document.getElementById('modal-rp-box');
+            if (rp) {
+                rpBox.classList.remove('hidden');
+                document.getElementById('modal-rp-text').innerText = rp;
+            } else {
+                rpBox.classList.add('hidden');
+            }
+
+            const overlay = document.getElementById('modal-overlay');
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+        }
+
+        function closeModal() {
+            const overlay = document.getElementById('modal-overlay');
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+        }
+
+        // ----------------------------------------------------
+        // 3. SWITCH TABS LOGIC
+        // ----------------------------------------------------
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-amber-500', 'text-black', 'shadow-lg');
+                btn.classList.add('text-slate-400');
+            });
+
+            const targetContent = document.getElementById(tabId);
+            if (targetContent) targetContent.classList.remove('hidden');
+
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            if (activeBtn) {
+                activeBtn.classList.add('active', 'bg-amber-500', 'text-black', 'shadow-lg');
+                activeBtn.classList.remove('text-slate-400');
+            }
+        }
+
+        // ----------------------------------------------------
+        // 4. TOAST NOTIFICATIONS
+        // ----------------------------------------------------
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bgClass = 'bg-slate-900 border-amber-500/50 text-amber-300';
+            if (type === 'success') bgClass = 'bg-slate-900 border-emerald-500/50 text-emerald-300';
+            if (type === 'error') bgClass = 'bg-slate-900 border-red-500/50 text-red-300';
+
+            toast.className = `px-4 py-3 rounded-xl border shadow-2xl backdrop-blur-md text-xs font-bold transition-all transform translate-y-2 opacity-0 pointer-events-auto flex items-center gap-2 ${bgClass}`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-info"></i> ${msg}`;
+
+            container.appendChild(toast);
+
+            setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ----------------------------------------------------
+        // 5. RADIO GRID RENDERER
+        // ----------------------------------------------------
+        function renderRadioGrid() {
+            const grid = document.getElementById('radio-codes-grid');
+            const searchInput = document.getElementById('radio-search-input');
+            const searchVal = searchInput ? searchInput.value.toLowerCase() : '';
+
+            const filtered = RADIO_CODES_LIST.filter(item => {
+                const matchesCat = (activeCategoryFilter === 'ALL' || item.cat === activeCategoryFilter);
+                const matchesSearch = item.code.toLowerCase().includes(searchVal) ||
+                                      item.title.toLowerCase().includes(searchVal) ||
+                                      item.desc.toLowerCase().includes(searchVal);
+                return matchesCat && matchesSearch;
+            });
+
+            document.getElementById('radio-codes-count').innerText = filtered.length;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-12 text-center text-slate-500 space-y-2">
+                        <i class="fa-solid fa-magnifying-glass-minus text-3xl"></i>
+                        <p class="text-xs">Aucun code radio ne correspond à votre recherche.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => `
+                <div class="bg-sabp-card border border-slate-800 hover:border-amber-500/50 rounded-xl p-3.5 transition-all hover:-translate-y-0.5 group relative flex flex-col justify-between space-y-2 clickable"
+                    data-modal-title="Code Radio : ${item.code} — ${item.title}"
+                    data-modal-badge="CATÉGORIE ${item.cat}"
+                    data-modal-icon="fa-walkie-talkie"
+                    data-modal-rp="${item.scenario}"
+                    data-modal-body="<p><strong class='text-white'>Définition :</strong> ${item.desc}</p><p class='text-xs text-slate-400 mt-2'>À utiliser sur la fréquence <strong class='text-cyan-400'>10.09 MHz</strong> au format <code class='text-amber-300 font-mono'>VIR [Matricule]</code>.</p>">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-mono text-sm font-black text-amber-400 group-hover:text-amber-300">${item.code}</span>
+                            <span class="text-[9px] font-bold uppercase px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-400">${item.cat}</span>
+                        </div>
+                        <div class="text-xs font-bold text-white mb-1 group-hover:text-amber-400 transition-colors">${item.title}</div>
+                        <div class="text-[11px] text-slate-400 leading-snug">${item.desc}</div>
+                    </div>
+                    
+                    <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between">
+                        <span class="text-[10px] font-bold text-slate-400 flex items-center gap-1">
+                            <i class="fa-regular fa-hand-pointer"></i> Cliquer pour Détails
+                        </span>
+                        <span class="text-[10px] font-bold text-cyan-400 group-hover:underline flex items-center gap-1">
+                            <i class="fa-solid fa-comments"></i> Exemple RP
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterCategory(cat, btnElement) {
+            activeCategoryFilter = cat;
+            document.querySelectorAll('.cat-pill').forEach(btn => {
+                btn.classList.remove('bg-amber-500', 'border-amber-500', 'text-black');
+                btn.classList.add('bg-slate-950', 'border-slate-800', 'text-slate-400');
+            });
+            btnElement.classList.add('bg-amber-500', 'border-amber-500', 'text-black');
+            btnElement.classList.remove('bg-slate-950', 'border-slate-800', 'text-slate-400');
+            renderRadioGrid();
+        }
+
+        // ----------------------------------------------------
+        // 6. CO-PILOTE TIMER & EVALUATION
+        // ----------------------------------------------------
+        function updateCopiloteTimerDisplay() {
+            const m = Math.floor(copiloteSecondsLeft / 60).toString().padStart(2, '0');
+            const s = (copiloteSecondsLeft % 60).toString().padStart(2, '0');
+            document.getElementById('copilote-timer-display').innerText = `${m}:${s}`;
+        }
+
+        function startCopiloteTimer() {
+            if (copiloteTimerRunning) return;
+            copiloteTimerRunning = true;
+            document.getElementById('btn-start-copilote').classList.add('opacity-50');
+
+            copiloteTimer = setInterval(() => {
+                if (copiloteSecondsLeft > 0) {
+                    copiloteSecondsLeft--;
+                    updateCopiloteTimerDisplay();
+                } else {
+                    pauseCopiloteTimer();
+                    showToast("Temps imparti de 5 minutes écoulé !", "error");
+                    evaluateCopilote();
+                }
+            }, 1000);
+        }
+
+        function pauseCopiloteTimer() {
+            copiloteTimerRunning = false;
+            clearInterval(copiloteTimer);
+            document.getElementById('btn-start-copilote').classList.remove('opacity-50');
+        }
+
+        function resetCopiloteTimer() {
+            pauseCopiloteTimer();
+            copiloteSecondsLeft = 300;
+            updateCopiloteTimerDisplay();
+            evaluateCopilote();
+        }
+
+        function adjustTires(val) {
+            copiloteTiresPopped = Math.max(0, Math.min(4, copiloteTiresPopped + val));
+            document.getElementById('tires-count').innerText = copiloteTiresPopped;
+            evaluateCopilote();
+        }
+
+        function evaluateCopilote() {
+            const chk1 = document.getElementById('chk-copilote-1').checked;
+            const chk2 = document.getElementById('chk-copilote-2').checked;
+            const chk3 = document.getElementById('chk-copilote-3').checked;
+            const chk4 = document.getElementById('chk-copilote-4').checked;
+
+            const allCheckboxes = chk1 && chk2 && chk3 && chk4;
+            const tiresOk = copiloteTiresPopped >= 1;
+
+            const icon = document.getElementById('copilote-status-icon');
+            const title = document.getElementById('copilote-status-title');
+            const desc = document.getElementById('copilote-status-desc');
+            const badge = document.getElementById('copilote-status-badge');
+
+            if (tiresOk && allCheckboxes) {
+                icon.className = "w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-lg border border-emerald-500/30";
+                icon.innerHTML = `<i class="fa-solid fa-check"></i>`;
+                title.innerText = "Épreuve Co-Pilote Validée";
+                desc.innerText = "Calls radio parfaits & au moins 1 pneu neutralisé dans les temps.";
+                badge.className = "px-3 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold rounded-lg uppercase";
+                badge.innerText = "VALIDÉ";
+            } else {
+                icon.className = "w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-lg border border-amber-500/30";
+                icon.innerHTML = `<i class="fa-solid fa-hourglass-half"></i>`;
+                title.innerText = "Épreuve Co-Pilote Incomplète";
+                desc.innerText = `Cochez les 4 critères & crevez min. 1 pneu (Actuel: ${copiloteTiresPopped}/1).`;
+                badge.className = "px-3 py-1 bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold rounded-lg uppercase";
+                badge.innerText = "INCOMPLET";
+            }
+
+            generateReportMarkdown();
+        }
+
+        // ----------------------------------------------------
+        // 7. PILOTE TIMER & EVALUATION
+        // ----------------------------------------------------
+        function updatePiloteTimerDisplay() {
+            const m = Math.floor(piloteSecondsLeft / 60).toString().padStart(2, '0');
+            const s = (piloteSecondsLeft % 60).toString().padStart(2, '0');
+            document.getElementById('pilote-timer-display').innerText = `${m}:${s}`;
+        }
+
+        function startPiloteTimer() {
+            if (piloteTimerRunning) return;
+            piloteTimerRunning = true;
+            document.getElementById('btn-start-pilote').classList.add('opacity-50');
+
+            piloteTimer = setInterval(() => {
+                if (piloteSecondsLeft > 0) {
+                    piloteSecondsLeft--;
+                    updatePiloteTimerDisplay();
+                } else {
+                    pausePiloteTimer();
+                    showToast("Session de pilotage terminée !", "success");
+                    evaluatePilote();
+                }
+            }, 1000);
+        }
+
+        function pausePiloteTimer() {
+            piloteTimerRunning = false;
+            clearInterval(piloteTimer);
+            document.getElementById('btn-start-pilote').classList.remove('opacity-50');
+        }
+
+        function resetPiloteTimer() {
+            pausePiloteTimer();
+            piloteSecondsLeft = 360;
+            updatePiloteTimerDisplay();
+            evaluatePilote();
+        }
+
+        function adjustLosses(val) {
+            piloteVisualLosses = Math.max(0, piloteVisualLosses + val);
+            document.getElementById('visual-losses-count').innerText = piloteVisualLosses;
+
+            if (piloteVisualLosses >= 3) {
+                openModal(
+                    "ÉLIMINATION : 3ème Perte de Visuel",
+                    "<p class='text-red-400 font-bold'>Le candidat a accumulé 3 pertes de visuel au cours du test de 6 minutes.</p><p class='text-xs mt-2'>L'épreuve Pilote est automatiquement échouée et ajournée.</p>",
+                    "ÉLIMINATOIRE",
+                    "fa-triangle-exclamation"
+                );
+            }
+            evaluatePilote();
+        }
+
+        function evaluatePilote() {
+            const penPIT = document.getElementById('pen-pilote-2').checked;
+            const penOffroad = document.getElementById('pen-pilote-3').checked;
+            const penHS = document.getElementById('pen-pilote-4').checked;
+
+            const isEliminated = (piloteVisualLosses >= 3) || penPIT || penOffroad || penHS;
+
+            const alertBox = document.getElementById('pilote-eliminatory-alert');
+            const reasonText = document.getElementById('pilote-eliminatory-reason');
+            const icon = document.getElementById('pilote-status-icon');
+            const title = document.getElementById('pilote-status-title');
+            const desc = document.getElementById('pilote-status-desc');
+            const badge = document.getElementById('pilote-status-badge');
+
+            if (isEliminated) {
+                alertBox.classList.remove('hidden');
+                let reason = "Échecs constatés : ";
+                if (piloteVisualLosses >= 3) reason += "3 losses visuelles ; ";
+                if (penPIT) reason += "Tentative de PIT ; ";
+                if (penOffroad) reason += "Sortie Off-Road ; ";
+                if (penHS) reason += "Véhicule HS ; ";
+                reasonText.innerText = reason;
+
+                icon.className = "w-10 h-10 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center font-bold text-lg border border-red-500/30";
+                icon.innerHTML = `<i class="fa-solid fa-xmark"></i>`;
+                title.innerText = "Épreuve Pilote Éliminée / Échouée";
+                desc.innerText = "Non-respect des règles de conduite V.I.R ou 3 pertes de visuel atteintes.";
+                badge.className = "px-3 py-1 bg-red-500/20 text-red-300 border border-red-500/30 text-xs font-bold rounded-lg uppercase";
+                badge.innerText = "ÉLIMINÉ";
+            } else {
+                alertBox.classList.add('hidden');
+                icon.className = "w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-lg border border-emerald-500/30";
+                icon.innerHTML = `<i class="fa-solid fa-check"></i>`;
+                title.innerText = "Épreuve Pilote Conforme";
+                desc.innerText = `Pertes de visuel : ${piloteVisualLosses}/2. Suivi propre et maîtrise de la Cinquemille à 350 km/h.`;
+                badge.className = "px-3 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold rounded-lg uppercase";
+                badge.innerText = "VALIDÉ";
+            }
+
+            generateReportMarkdown();
+        }
+
+        // ----------------------------------------------------
+        // 8. GENERATEUR DISCORD MARKDOWN
+        // ----------------------------------------------------
+        function generateReportMarkdown() {
+            const agentNameInput = document.getElementById('rpt-agent-name').value.trim();
+            const instructorNameInput = document.getElementById('rpt-instructor-name').value.trim();
+
+            const agentName = agentNameInput !== "" ? agentNameInput : "[Ex: L.Smith - 112]";
+            const agentGrade = document.getElementById('rpt-agent-grade').value;
+            const instructorName = instructorNameInput !== "" ? instructorNameInput : "[Ex: E.RosaNerra - 147]";
+            const moduleType = document.getElementById('rpt-module-type').value;
+            const finalDecision = document.getElementById('rpt-final-decision').value;
+            const comments = document.getElementById('rpt-comments').value || "Calls fluides sur la radio 10.09. Respect des consignes de sécurité et tir pneu réussi.";
+
+            const copiloteValid = (copiloteTiresPopped >= 1) && document.getElementById('chk-copilote-1').checked;
+            const copiloteStatusText = copiloteValid ? "✅ VALIDÉ" : "❌ INCOMPLET / NON TESTÉ";
+
+            const penPIT = document.getElementById('pen-pilote-2').checked;
+            const penOffroad = document.getElementById('pen-pilote-3').checked;
+            const penHS = document.getElementById('pen-pilote-4').checked;
+            const piloteValid = (piloteVisualLosses < 3) && !penPIT && !penOffroad && !penHS;
+            const piloteStatusText = piloteValid ? "✅ VALIDÉ" : "❌ ÉLIMINÉ / NON TESTÉ";
+
+            const markdown = `\`\`\`md
+# ═══════════════════════════════════════════
+# 🔰 SAN ANDREAS BORDER PATROL — RAPPORT V.I.R
+# ═══════════════════════════════════════════
+
+**[INFORMATIONS CANDIDAT]**
+• **Agent Évalué :** ${agentName}
+• **Grade Actuel :** ${agentGrade}
+• **Formateur Référent :** ${instructorName}
+• **Qualification Visée :** ${moduleType}
+
+**[1. MODULE CO-PILOTE (5 MIN CHRONO)]**
+• **Statut Co-Pilote :** ${copiloteStatusText}
+• **Calls Radio 10.09 :** Format \`VIR [Matricule]\` & Cadence 20-30s
+• **Pneumatiques Crevés :** ${copiloteTiresPopped}/1 Pneu minimum atteint
+
+**[2. MODULE PILOTE CINQUEMILLE (6 MIN)]**
+• **Statut Pilote :** ${piloteStatusText}
+• **Pertes de Visuel :** ${piloteVisualLosses}/2 (3ème éliminatoire)
+• **Respect des SOP :** No-PIT / No-Offroad / 1 Kit Coffre / 350 km/h
+
+**[DÉCISION FINALE DU FORMATEUR]**
+> **RÉSULTAT :** ${finalDecision}
+
+**[OBSERVATIONS & REMARQUES]**
+\`\`\`
+${comments}
+\`\`\`
+# ═══════════════════════════════════════════
+\`\`\``;
+
+            document.getElementById('discord-report-output').innerText = markdown;
+        }
+
+        function copyDiscordReport() {
+            const reportText = document.getElementById('discord-report-output').innerText;
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(reportText).then(() => {
+                    showToast("Rapport Discord copié dans le presse-papier !", "success");
+                }).catch(() => {
+                    fallbackCopyTextToClipboard(reportText);
+                });
+            } else {
+                fallbackCopyTextToClipboard(reportText);
+            }
+        }
+
+        function fallbackCopyTextToClipboard(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.top = "0";
+            textArea.style.left = "0";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast("Rapport Discord copié !", "success");
+            } catch (err) {
+                showToast("Erreur lors de la copie du rapport", "error");
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // ----------------------------------------------------
+        // INITIALISATION AUTOMATIQUE ON LOAD
+        // ----------------------------------------------------
+        window.onload = function() {
+            switchTab('tab-sop');
+            renderRadioGrid();
+            updateCopiloteTimerDisplay();
+            updatePiloteTimerDisplay();
+            evaluateCopilote();
+            evaluatePilote();
+            generateReportMarkdown();
+        };
+    </script>
+</body>
+</html>
